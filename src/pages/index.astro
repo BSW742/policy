@@ -1,0 +1,835 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Health AI Policy Check - HISF & CS-CMM2 Compliance for Aotearoa">
+  <!-- Password Gate - Full screen overlay -->
+  <div class="password-overlay" id="passwordOverlay">
+    <div class="password-box">
+      <h2>Access Required</h2>
+      <p>Enter the access code to continue.</p>
+      <input type="text" id="passwordInput" placeholder="Access code" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" />
+      <button class="btn btn-primary" id="passwordBtn">Enter</button>
+      <p class="error-msg" id="passwordError">Incorrect code</p>
+    </div>
+  </div>
+
+  <!-- Main Content - only visible after auth -->
+  <div id="mainContent" class="main-content">
+    <section class="hero">
+      <h1>Check Your AI Policy Against NZ Healthcare Standards</h1>
+      <p class="subtitle">
+        Upload your AI usage policy to assess compliance with HISF (HISO 10029:2023) and
+        CS-CMM2 minimum standards for New Zealand healthcare organisations.
+      </p>
+    </section>
+
+    <section class="privacy-notice">
+      <strong>Privacy Notice:</strong> Your policy text is sent to Anthropic's Claude API for analysis.
+      Do not upload policies containing patient health information (PHI), trade secrets, or classified information.
+      See <a href="https://www.anthropic.com/privacy" target="_blank">Anthropic's Privacy Policy</a>.
+    </section>
+
+    <section class="upload-section">
+      <div class="upload-area" id="uploadArea">
+        <div class="upload-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <line x1="9" y1="15" x2="12" y2="12"></line>
+            <line x1="15" y1="15" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <h2>Upload Your AI Policy</h2>
+        <p>Drag and drop your policy document here, or click to browse</p>
+        <p class="file-types">Supports: PDF, TXT, DOCX, or paste text below</p>
+        <input type="file" id="fileInput" accept=".pdf,.txt,.docx,.doc" hidden />
+        <button class="btn btn-secondary" id="browseBtn">Browse Files</button>
+      </div>
+
+      <div class="divider">
+        <span>or paste your policy text</span>
+      </div>
+
+      <textarea
+        id="policyText"
+        placeholder="Paste your AI usage policy text here..."
+        rows="10"
+      ></textarea>
+
+      <button class="btn btn-primary" id="analyzeBtn" disabled>
+        <span class="btn-text">Analyze Policy</span>
+        <span class="btn-loading">Analyzing...</span>
+      </button>
+    </section>
+
+    <section class="results-section" id="resultsSection">
+      <div class="results-header">
+        <h2>Policy Analysis</h2>
+        <button class="btn btn-secondary" id="downloadPdfBtn">Download PDF</button>
+      </div>
+      <div class="results-content" id="resultsContent"></div>
+    </section>
+
+    <section class="info-section">
+      <h2>Compliance Frameworks We Assess</h2>
+      <div class="info-grid">
+        <div class="info-card">
+          <h3>HISF Security Governance</h3>
+          <p>HMS01/HMS02 compliance: security roles, responsibilities, and documented policies (HISO 10029).</p>
+        </div>
+        <div class="info-card">
+          <h3>Access & Authentication</h3>
+          <p>MFA requirements, least privilege access, and PHI protection per HISF and CS-CMM2 Standard 6.</p>
+        </div>
+        <div class="info-card">
+          <h3>Risk Management</h3>
+          <p>CS-CMM2 Standard 2: identifying, assessing, and managing cyber security risks.</p>
+        </div>
+        <div class="info-card">
+          <h3>Monitoring & Detection</h3>
+          <p>CS-CMM2 Standard 7: detecting unusual behaviour and security anomalies.</p>
+        </div>
+        <div class="info-card">
+          <h3>Backup & Recovery</h3>
+          <p>CS-CMM2 Standard 9 and HISF requirements for encrypted backups and data recovery.</p>
+        </div>
+        <div class="info-card">
+          <h3>Incident Response</h3>
+          <p>CS-CMM2 Standard 10: documented response planning and HISF incident management processes.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  /* Password overlay - covers everything */
+  .password-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--color-bg);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .password-overlay.hidden {
+    display: none !important;
+  }
+
+  .password-box {
+    background: var(--color-surface);
+    padding: 2.5rem;
+    border-radius: 12px;
+    text-align: center;
+    max-width: 400px;
+    width: 90%;
+  }
+
+  .password-box h2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .password-box p {
+    color: var(--color-text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .password-box input {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    color: var(--color-text);
+    font-size: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .password-box input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+  }
+
+  .password-box .btn {
+    width: 100%;
+  }
+
+  .error-msg {
+    color: var(--color-error);
+    margin-top: 1rem;
+    margin-bottom: 0;
+    display: none;
+  }
+
+  .error-msg.visible {
+    display: block;
+  }
+
+  /* Main content - hidden by default */
+  .main-content {
+    display: none;
+  }
+
+  .main-content.visible {
+    display: block;
+  }
+
+  /* Results section - hidden by default */
+  .results-section {
+    display: none;
+  }
+
+  .results-section.visible {
+    display: block;
+  }
+
+  /* Button loading state */
+  .btn-loading {
+    display: none;
+  }
+
+  .btn-primary.loading .btn-text {
+    display: none;
+  }
+
+  .btn-primary.loading .btn-loading {
+    display: inline;
+  }
+
+  .privacy-notice {
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid var(--color-warning);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 2rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .privacy-notice a {
+    color: var(--color-warning);
+  }
+
+  .hero {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .subtitle {
+    font-size: 1.25rem;
+    color: var(--color-text-muted);
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .upload-section {
+    background: var(--color-surface);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 3rem;
+  }
+
+  .upload-area {
+    border: 2px dashed var(--color-border);
+    border-radius: 8px;
+    padding: 3rem 2rem;
+    text-align: center;
+    transition: border-color 0.2s, background-color 0.2s;
+    cursor: pointer;
+  }
+
+  .upload-area:hover,
+  .upload-area.dragover {
+    border-color: var(--color-primary);
+    background: rgba(59, 130, 246, 0.1);
+  }
+
+  .upload-area h2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .upload-icon {
+    margin-bottom: 1rem;
+    color: var(--color-primary);
+  }
+
+  .upload-icon.loading svg {
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .file-types {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    margin: 1.5rem 0;
+    color: var(--color-text-muted);
+  }
+
+  .divider::before,
+  .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--color-border);
+  }
+
+  .divider span {
+    padding: 0 1rem;
+    font-size: 0.875rem;
+  }
+
+  textarea {
+    width: 100%;
+    padding: 1rem;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    resize: vertical;
+    margin-bottom: 1.5rem;
+  }
+
+  textarea:focus {
+    outline: none;
+    border-color: var(--color-primary);
+  }
+
+  textarea::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .btn {
+    padding: 0.875rem 2rem;
+    border-radius: 8px;
+    font-weight: 600;
+    border: none;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .btn-primary {
+    background: var(--color-primary);
+    color: white;
+    width: 100%;
+    font-size: 1.125rem;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+
+  .btn-secondary:hover {
+    background: var(--color-border);
+  }
+
+  .context-options {
+    margin-bottom: 1.5rem;
+  }
+
+  .form-group {
+    margin-bottom: 1rem;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+  }
+
+  .form-group select {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    color: var(--color-text);
+    font-size: 1rem;
+    cursor: pointer;
+  }
+
+  .form-group select:focus {
+    outline: none;
+    border-color: var(--color-primary);
+  }
+
+  .checkbox-group {
+    margin-top: 1rem;
+  }
+
+  .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    font-weight: normal;
+  }
+
+  .checkbox-label input[type="checkbox"] {
+    width: 1.25rem;
+    height: 1.25rem;
+    cursor: pointer;
+  }
+
+  .results-section {
+    background: var(--color-surface);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 3rem;
+  }
+
+  .results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .results-header h2 {
+    margin-bottom: 0;
+  }
+
+  .results-header .btn {
+    width: auto;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.9375rem;
+  }
+
+  .results-content {
+    line-height: 1.8;
+  }
+
+  .results-content :global(h3) {
+    color: var(--color-primary);
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+    font-size: 1.125rem;
+  }
+
+  .results-content :global(h3:first-child) {
+    margin-top: 0;
+  }
+
+  .results-content :global(ul) {
+    margin-left: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .results-content :global(li) {
+    margin-bottom: 0.5rem;
+  }
+
+  .info-section {
+    margin-bottom: 2rem;
+  }
+
+  .info-section h2 {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .info-card {
+    background: var(--color-surface);
+    border-radius: 8px;
+    padding: 1.5rem;
+  }
+
+  .info-card h3 {
+    margin-bottom: 0.5rem;
+  }
+
+  .info-card p {
+    color: var(--color-text-muted);
+    font-size: 0.9375rem;
+    margin-bottom: 0;
+  }
+
+  @media (max-width: 640px) {
+    .hero h1 {
+      font-size: 1.75rem;
+    }
+
+    .upload-area {
+      padding: 2rem 1rem;
+    }
+  }
+</style>
+
+<script>
+  // Elements
+  const overlay = document.getElementById('passwordOverlay') as HTMLElement;
+  const passwordInput = document.getElementById('passwordInput') as HTMLInputElement;
+  const passwordBtn = document.getElementById('passwordBtn') as HTMLButtonElement;
+  const passwordError = document.getElementById('passwordError') as HTMLElement;
+  const mainContent = document.getElementById('mainContent') as HTMLElement;
+  const uploadArea = document.getElementById('uploadArea') as HTMLElement;
+  const fileInput = document.getElementById('fileInput') as HTMLInputElement;
+  const browseBtn = document.getElementById('browseBtn') as HTMLButtonElement;
+  const policyText = document.getElementById('policyText') as HTMLTextAreaElement;
+  const analyzeBtn = document.getElementById('analyzeBtn') as HTMLButtonElement;
+  const resultsSection = document.getElementById('resultsSection') as HTMLElement;
+  const resultsContent = document.getElementById('resultsContent') as HTMLElement;
+  const downloadPdfBtn = document.getElementById('downloadPdfBtn') as HTMLButtonElement;
+
+  // Store raw analysis for PDF
+  let rawAnalysis = '';
+
+  // Check existing auth on load
+  function checkAuth() {
+    const storedAuth = sessionStorage.getItem('policy-auth');
+    if (storedAuth) {
+      showApp();
+    }
+  }
+
+  function showApp() {
+    overlay.classList.add('hidden');
+    mainContent.classList.add('visible');
+    document.body.style.overflow = '';
+  }
+
+  function showLogin() {
+    overlay.classList.remove('hidden');
+    mainContent.classList.remove('visible');
+    document.body.style.overflow = 'hidden';
+    passwordInput.focus();
+  }
+
+  // Password verification
+  async function verifyPassword() {
+    const password = passwordInput.value.trim();
+    if (!password) {
+      passwordInput.focus();
+      return;
+    }
+
+    passwordBtn.disabled = true;
+    passwordError.classList.remove('visible');
+
+    try {
+      const response = await fetch('/api/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+
+      if (response.ok) {
+        sessionStorage.setItem('policy-auth', password);
+        showApp();
+      } else {
+        passwordError.classList.add('visible');
+        passwordInput.value = '';
+        passwordInput.focus();
+      }
+    } catch (err) {
+      console.error('Auth error:', err);
+      passwordError.classList.add('visible');
+    } finally {
+      passwordBtn.disabled = false;
+    }
+  }
+
+  // Event listeners for password
+  passwordBtn.addEventListener('click', verifyPassword);
+  passwordInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      verifyPassword();
+    }
+  });
+
+  // File handling
+  browseBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    fileInput.click();
+  });
+
+  uploadArea.addEventListener('click', () => fileInput.click());
+
+  uploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadArea.classList.add('dragover');
+  });
+
+  uploadArea.addEventListener('dragleave', () => {
+    uploadArea.classList.remove('dragover');
+  });
+
+  uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.classList.remove('dragover');
+    if (e.dataTransfer?.files?.length) {
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files?.length) {
+      handleFile(fileInput.files[0]);
+    }
+  });
+
+  async function handleFile(file: File) {
+    const uploadIcon = uploadArea.querySelector('.upload-icon') as HTMLElement;
+    uploadIcon.classList.add('loading');
+
+    try {
+      let text = '';
+
+      if (file.name.endsWith('.txt') || file.type === 'text/plain') {
+        text = await file.text();
+      } else if (file.name.endsWith('.pdf') || file.type === 'application/pdf') {
+        text = await extractPdfText(file);
+      } else if (file.name.endsWith('.docx') || file.type.includes('wordprocessingml')) {
+        text = await extractDocxText(file);
+      } else {
+        alert('Please upload a PDF, TXT, or DOCX file.');
+        return;
+      }
+
+      policyText.value = text;
+      analyzeBtn.disabled = text.trim().length < 50;
+    } catch (err) {
+      console.error('File parse error:', err);
+      alert('Could not parse file. Try pasting the text directly.');
+    } finally {
+      uploadIcon.classList.remove('loading');
+    }
+  }
+
+  async function extractPdfText(file: File): Promise<string> {
+    const pdfjsLib = await loadScript(
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+      () => (window as any).pdfjsLib
+    );
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    let text = '';
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      text += content.items.map((item: any) => item.str).join(' ') + '\n\n';
+    }
+    return text.trim();
+  }
+
+  async function extractDocxText(file: File): Promise<string> {
+    const JSZip = await loadScript(
+      'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+      () => (window as any).JSZip
+    );
+
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const xml = await zip.file('word/document.xml')?.async('string');
+    if (!xml) throw new Error('Invalid DOCX');
+
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const nodes = doc.getElementsByTagName('w:t');
+    let text = '';
+    for (let i = 0; i < nodes.length; i++) {
+      text += nodes[i].textContent || '';
+    }
+    return text.trim();
+  }
+
+  function loadScript(src: string, getLib: () => any): Promise<any> {
+    const existing = getLib();
+    if (existing) return Promise.resolve(existing);
+
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.onload = () => resolve(getLib());
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+
+  // Text input handling
+  policyText.addEventListener('input', () => {
+    analyzeBtn.disabled = policyText.value.trim().length < 50;
+  });
+
+  // Analysis
+  analyzeBtn.addEventListener('click', async () => {
+    const text = policyText.value.trim();
+    if (text.length < 50) return;
+
+    const password = sessionStorage.getItem('policy-auth');
+    if (!password) {
+      showLogin();
+      return;
+    }
+
+    analyzeBtn.disabled = true;
+    analyzeBtn.classList.add('loading');
+
+    try {
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ policy: text, password }),
+      });
+
+      if (response.status === 401) {
+        sessionStorage.removeItem('policy-auth');
+        showLogin();
+        return;
+      }
+
+      if (response.status === 429) {
+        alert('Rate limit exceeded. Please wait before trying again.');
+        return;
+      }
+
+      if (!response.ok) throw new Error('Analysis failed');
+
+      const data = await response.json();
+      rawAnalysis = data.analysis;
+      resultsContent.innerHTML = formatAnalysis(data.analysis);
+      resultsSection.classList.add('visible');
+      resultsSection.scrollIntoView({ behavior: 'smooth' });
+
+    } catch (err) {
+      console.error('Analysis error:', err);
+      alert('Analysis failed. Please try again.');
+    } finally {
+      analyzeBtn.disabled = false;
+      analyzeBtn.classList.remove('loading');
+    }
+  });
+
+  // PDF Download
+  downloadPdfBtn.addEventListener('click', async () => {
+    if (!rawAnalysis) return;
+
+    downloadPdfBtn.disabled = true;
+    downloadPdfBtn.textContent = 'Generating...';
+
+    try {
+      const jsPDF = await loadScript(
+        'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+        () => (window as any).jspdf?.jsPDF
+      );
+
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 20;
+      const maxWidth = pageWidth - margin * 2;
+      let y = 20;
+
+      // Title
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Healthcare AI Policy Compliance Report', margin, y);
+      y += 8;
+
+      // Subtitle
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'normal');
+      doc.text('HISF (HISO 10029) & CS-CMM2 Assessment', margin, y);
+      y += 8;
+
+      // Date
+      doc.setFontSize(10);
+      doc.text(`Generated: ${new Date().toLocaleDateString()}`, margin, y);
+      y += 15;
+
+      // Content
+      doc.setFontSize(11);
+      const lines = rawAnalysis.split('\n');
+
+      for (const line of lines) {
+        if (y > 270) {
+          doc.addPage();
+          y = 20;
+        }
+
+        const cleanLine = line.replace(/\*\*/g, '').replace(/### /g, '').replace(/## /g, '');
+
+        if (line.startsWith('## ') || line.startsWith('### ')) {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(13);
+          y += 5;
+        } else if (line.startsWith('* ')) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(11);
+        } else {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(11);
+        }
+
+        const splitLines = doc.splitTextToSize(cleanLine, maxWidth);
+        for (const splitLine of splitLines) {
+          if (y > 270) {
+            doc.addPage();
+            y = 20;
+          }
+          doc.text(splitLine, margin, y);
+          y += 6;
+        }
+      }
+
+      doc.save('healthcare-ai-policy-compliance-report.pdf');
+    } catch (err) {
+      console.error('PDF generation error:', err);
+      alert('Failed to generate PDF. Please try again.');
+    } finally {
+      downloadPdfBtn.disabled = false;
+      downloadPdfBtn.textContent = 'Download PDF';
+    }
+  });
+
+  function formatAnalysis(text: string): string {
+    return text
+      .replace(/### (.*)/g, '<h3>$1</h3>')
+      .replace(/## (.*)/g, '<h3>$1</h3>')
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/^\* (.*)/gm, '<li>$1</li>')
+      .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
+      .replace(/\n\n/g, '</p><p>')
+      .replace(/^([^<].*)$/gm, '<p>$1</p>')
+      .replace(/<p><\/p>/g, '');
+  }
+
+  // Initialize
+  document.body.style.overflow = 'hidden'; // Lock scroll until auth
+  checkAuth();
+</script>
