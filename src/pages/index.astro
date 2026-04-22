@@ -58,6 +58,14 @@ import Layout from '../layouts/Layout.astro';
         rows="10"
       ></textarea>
 
+      <div class="report-type-selector">
+        <label for="reportType">Report style:</label>
+        <select id="reportType">
+          <option value="executive">Executive Summary (plain language, actionable)</option>
+          <option value="technical">Technical Report (detailed, framework references)</option>
+        </select>
+      </div>
+
       <button class="btn btn-primary" id="analyzeBtn" disabled>
         <span class="btn-text">Analyze Policy</span>
         <span class="btn-loading">Analyzing...</span>
@@ -317,6 +325,35 @@ import Layout from '../layouts/Layout.astro';
     color: var(--color-text-muted);
   }
 
+  .report-type-selector {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .report-type-selector label {
+    font-weight: 500;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  .report-type-selector select {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    color: var(--color-text);
+    font-size: 1rem;
+    cursor: pointer;
+  }
+
+  .report-type-selector select:focus {
+    outline: none;
+    border-color: var(--color-primary);
+  }
+
   .btn {
     padding: 0.875rem 2rem;
     border-radius: 8px;
@@ -505,9 +542,11 @@ import Layout from '../layouts/Layout.astro';
   const resultsSection = document.getElementById('resultsSection') as HTMLElement;
   const resultsContent = document.getElementById('resultsContent') as HTMLElement;
   const downloadPdfBtn = document.getElementById('downloadPdfBtn') as HTMLButtonElement;
+  const reportTypeSelect = document.getElementById('reportType') as HTMLSelectElement;
 
   // Store raw analysis for PDF
   let rawAnalysis = '';
+  let lastReportType = 'technical';
 
   // Check existing auth on load
   function checkAuth() {
@@ -705,7 +744,7 @@ import Layout from '../layouts/Layout.astro';
       const response = await fetch('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ policy: text, password }),
+        body: JSON.stringify({ policy: text, password, reportType: reportTypeSelect.value }),
       });
 
       if (response.status === 401) {
@@ -723,6 +762,7 @@ import Layout from '../layouts/Layout.astro';
 
       const data = await response.json();
       rawAnalysis = data.analysis;
+      lastReportType = reportTypeSelect.value;
       resultsContent.innerHTML = formatAnalysis(data.analysis);
       resultsSection.classList.add('visible');
       resultsSection.scrollIntoView({ behavior: 'smooth' });
@@ -758,13 +798,19 @@ import Layout from '../layouts/Layout.astro';
       // Title
       doc.setFontSize(18);
       doc.setFont('helvetica', 'bold');
-      doc.text('Healthcare AI Policy Compliance Report', margin, y);
+      const title = lastReportType === 'executive'
+        ? 'AI Policy Review - Executive Summary'
+        : 'Healthcare AI Policy Compliance Report';
+      doc.text(title, margin, y);
       y += 8;
 
       // Subtitle
       doc.setFontSize(12);
       doc.setFont('helvetica', 'normal');
-      doc.text('HISF (HISO 10029) & CS-CMM2 Assessment', margin, y);
+      const subtitle = lastReportType === 'executive'
+        ? 'Plain-language review for NZ healthcare organisations'
+        : 'HISF (HISO 10029) & CS-CMM2 Assessment';
+      doc.text(subtitle, margin, y);
       y += 8;
 
       // Date
@@ -807,7 +853,10 @@ import Layout from '../layouts/Layout.astro';
         }
       }
 
-      doc.save('healthcare-ai-policy-compliance-report.pdf');
+      const filename = lastReportType === 'executive'
+        ? 'ai-policy-review-summary.pdf'
+        : 'healthcare-ai-policy-compliance-report.pdf';
+      doc.save(filename);
     } catch (err) {
       console.error('PDF generation error:', err);
       alert('Failed to generate PDF. Please try again.');

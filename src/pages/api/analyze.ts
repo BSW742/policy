@@ -23,6 +23,41 @@ function checkRateLimit(ip: string): boolean {
   return true;
 }
 
+const EXEC_SYSTEM_PROMPT = `You help small New Zealand healthcare clinics and practices understand if their AI policy is safe and compliant. Write in plain, simple English that a practice manager or GP can understand without IT expertise.
+
+Avoid jargon. Don't mention framework codes like "HMS01" or "CMM2" - just explain what matters in everyday terms.
+
+Your audience: busy people at small clinics (under 25 staff) who want to know "are we okay?" and "what should we fix first?"`;
+
+const EXEC_USER_PROMPT = `Review this AI policy for a small NZ healthcare organisation. Give me a simple, practical report they can act on.
+
+---
+POLICY TEXT:
+{policy}
+---
+
+Write your response in this exact format:
+
+## Quick Summary
+One paragraph: Is this policy in good shape, needs work, or needs urgent attention? Be direct.
+
+## What You're Doing Well
+3-5 bullet points of strengths (if any). Use plain language.
+
+## Top 3 Things to Fix
+The most important gaps, in priority order. For each one:
+- **The problem**: What's missing or weak (one sentence)
+- **Why it matters**: The real-world risk for your clinic (one sentence)
+- **What to do**: A specific, practical action step (one sentence)
+
+## Quick Wins
+2-3 easy things they could fix this week with minimal effort.
+
+## Questions to Ask Your Team
+3-4 simple questions they should discuss at their next staff meeting.
+
+Keep it under 500 words total. No technical jargon. Write like you're explaining to a smart friend who doesn't work in IT.`;
+
 const SYSTEM_PROMPT = `You are an expert in New Zealand healthcare information security and AI governance. Your role is to assess AI usage policies against two key NZ frameworks:
 
 ## 1. HISF - Health Information Security Framework (HISO 10029:2023)
@@ -114,7 +149,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const body = await request.json();
-    const { policy, password } = body;
+    const { policy, password, reportType = 'technical' } = body;
 
     const accessPassword = (locals as any).runtime?.env?.ACCESS_PASSWORD ||
                            import.meta.env.ACCESS_PASSWORD ||
@@ -168,6 +203,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
       });
     }
 
+    const isExec = reportType === 'executive';
+    const systemPrompt = isExec ? EXEC_SYSTEM_PROMPT : SYSTEM_PROMPT;
+    const userPrompt = isExec ? EXEC_USER_PROMPT : USER_PROMPT;
+
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -177,12 +216,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
       },
       body: JSON.stringify({
         model: 'claude-sonnet-4-20250514',
-        max_tokens: 4096,
-        system: SYSTEM_PROMPT,
+        max_tokens: isExec ? 1500 : 4096,
+        system: systemPrompt,
         messages: [
           {
             role: 'user',
-            content: USER_PROMPT.replace('{policy}', policy),
+            content: userPrompt.replace('{policy}', policy),
           },
         ],
       }),
